@@ -1,0 +1,48 @@
+"""Registro das tabelas sincronizáveis (nome SQL = chave do sync)."""
+
+SYNC_TABLES: tuple[str, ...] = (
+    "categorias",
+    "ciclos",
+    "lancamentos",
+    "snapshots_diarios",
+    "feriados",
+    "config",
+    "auditoria",
+    "estudos_materias",
+    "estudos_blocos",
+    "estudos_sessoes",
+    "estudos_prazos",
+    "tarefas_quadros",
+    "tarefas_cartoes",
+    "zap_modelos",
+    "zap_recentes",
+    "listas",
+    "listas_itens",
+    "listas_dicionario",
+    "listas_historico",
+    "cofre_itens_plano",
+)
+
+# PK por tabela (para upsert / tombstone)
+PK: dict[str, str] = {
+    "categorias": "id",
+    "ciclos": "id",
+    "lancamentos": "id",
+    "snapshots_diarios": "data",
+    "feriados": "data",
+    "config": "chave",
+    "auditoria": "id",
+    "estudos_materias": "id",
+    "estudos_blocos": "id",
+    "estudos_sessoes": "id",
+    "estudos_prazos": "id",
+    "tarefas_quadros": "id",
+    "tarefas_cartoes": "id",
+    "zap_modelos": "id",
+    "zap_recentes": "id",
+    "listas": "id",
+    "listas_itens": "id",
+    "listas_dicionario": "nome_normalizado",
+    "listas_historico": "nome_normalizado",
+    "cofre_itens_plano": "id",
+}

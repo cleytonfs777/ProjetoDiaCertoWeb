@@ -1,0 +1,78 @@
+# DiaCerto site — Postgres + API + Web + Caddy (DNS/SSL depois)
+# Uso local: docker compose up --build
+# Produção (Caddy): defina DOMAIN e acesse https://$DOMAIN
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-diacerto}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-diacerto_dev_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-diacerto}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-diacerto} -d ${POSTGRES_DB:-diacerto}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - diacerto
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-diacerto}:${POSTGRES_PASSWORD:-diacerto_dev_change_me}@db:5432/${POSTGRES_DB:-diacerto}
+      API_TOKEN: ${API_TOKEN:-dev-token-troque-em-producao}
+      TZ: America/Sao_Paulo
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080,http://web:80}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - diacerto
+    # Exposto só via Caddy em produção; em local também na 8000
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: ./web
+      args:
+        # Mesma origem via nginx (/api → api:8000) ou Caddy
+        VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_API_TOKEN: ${API_TOKEN:-dev-token-troque-em-producao}
+    depends_on:
+      - api
+    networks:
+      - diacerto
+    ports:
+      - "8080:80"
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["caddy"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+    networks:
+      - diacerto
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+
+networks:
+  diacerto:
+    driver: bridge
